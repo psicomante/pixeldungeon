@@ -1,0 +1,6 @@
+{
+	"label":	"Pixel Dungeon",
+	"icon":	"/mnt/SDCARD/App/PixelDungeon/icon.png",
+	"launch":	"launch.sh",
+	"description":	"Shattered Pixel Dungeon roguelike ported to Miyoo"
+}
