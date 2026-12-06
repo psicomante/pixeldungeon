@@ -1,0 +1,7 @@
+build/
+dist/
+*.log
+*.log.old
+save.json
+rankings.json
+.DS_Store
