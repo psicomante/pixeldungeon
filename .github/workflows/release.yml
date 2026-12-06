@@ -1,0 +1,65 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Formatting
+        run: test -z "$(gofmt -l cmd tools)"
+
+      - name: Vet (host & ARMv7)
+        run: |
+          go vet ./...
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go vet ./...
+
+      - name: Unit tests
+        run: go test ./...
+
+      - name: Build ARMv7 binary and release zip
+        env:
+          TAG: ${{ github.ref_name }}
+          GOTOOLCHAIN: local
+        run: |
+          VERSION="${TAG#v}"
+          ./scripts/build.sh "$VERSION"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          PRERELEASE_FLAG=""
+          case "$TAG" in
+            *-*) PRERELEASE_FLAG="--prerelease" ;;
+          esac
+          {
+            echo "Unzip \`pixeldungeon-${VERSION}.zip\` onto the root of your Miyoo SD card (\`App/PixelDungeon/\`)."
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > release-notes.md
+          gh release create "$TAG" \
+            --title "Pixel Dungeon $TAG" \
+            --notes-file release-notes.md \
+            --generate-notes \
+            $PRERELEASE_FLAG \
+            "dist/pixeldungeon-${VERSION}.zip" \
+            dist/pixeldungeon \
+            dist/SHA256SUMS
